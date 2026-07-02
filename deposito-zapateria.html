@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Depósito Central de Zapatería – Inventario</title>
+
+  <!-- Tipografías: Space Grotesk (títulos) + Inter (datos) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- ============================================================
+       ESTILOS (CSS3)
+  ============================================================ -->
+  <style>
+    /* ----------------------------------------------------------
+       TOKENS DE DISEÑO
+    ---------------------------------------------------------- */
+    :root {
+      --bg:          #F0F2F5;
+      --surface:     #FFFFFF;
+      --ink:         #111827;
+      --ink-muted:   #6B7280;
+      --ink-light:   #9CA3AF;
+      --accent:      #2563EB;          /* azul acero – acción principal */
+      --accent-soft: #DBEAFE;
+      --stock-ok:    #16A34A;          /* verde – stock disponible      */
+      --stock-low:   #D97706;          /* ámbar – stock bajo            */
+      --stock-zero:  #DC2626;          /* rojo – sin stock              */
+      --border:      #E5E7EB;
+      --shadow-sm:   0 1px 3px rgba(0,0,0,.08);
+      --shadow-md:   0 4px 16px rgba(0,0,0,.10);
+      --radius:      10px;
+      --radius-sm:   6px;
+      --font-display:'Space Grotesk', sans-serif;
+      --font-body:   'Inter', sans-serif;
+    }
+
+    /* ----------------------------------------------------------
+       RESET BASE
+    ---------------------------------------------------------- */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ----------------------------------------------------------
+       ENCABEZADO SUPERIOR
+    ---------------------------------------------------------- */
+    header {
+      background: var(--ink);
+      color: #fff;
+      padding: 0 32px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-brand .icon {
+      font-size: 1.3rem;
+    }
+
+    .header-brand h1 {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .header-meta {
+      font-size: 0.72rem;
+      color: #9CA3AF;
+      font-weight: 500;
+    }
+
+    /* ----------------------------------------------------------
+       LAYOUT PRINCIPAL: tabla izquierda | panel derecho
+    ---------------------------------------------------------- */
+    .app-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 0;
+      overflow: hidden;
+      height: calc(100vh - 58px);
+    }
+
+    /* ----------------------------------------------------------
+       PANEL IZQUIERDO – TABLA DE INVENTARIO
+    ---------------------------------------------------------- */
+    .panel-table {
+      display: flex;
+      flex-direction: column;
+      padding: 28px 24px 28px 32px;
+      overflow: hidden;
+    }
+
+    .panel-table-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+    }
+
+    .panel-table-header h2 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .panel-table-header p {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    /* Botón flotante "Buscar" → lleva al panel derecho */
+    .btn-goto-search {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 18px;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(37,99,235,.30);
+      transition: background .15s, transform .15s;
+      white-space: nowrap;
+    }
+    .btn-goto-search:hover { background: #1D4ED8; transform: translateY(-1px); }
+
+    /* Contenedor con scroll vertical para la tabla */
+    .table-scroll {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ----------------------------------------------------------
+       TABLA DE INVENTARIO
+    ---------------------------------------------------------- */
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .inv-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .inv-table thead th {
+      background: #F8F9FB;
+      border-bottom: 1px solid var(--border);
+      padding: 11px 16px;
+      text-align: left;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    /* Columna de cantidad con badge de color */
+    .inv-table thead th.col-qty { text-align: center; }
+
+    .inv-table tbody tr {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background .12s;
+    }
+
+    .inv-table tbody tr:last-child { border-bottom: none; }
+
+    .inv-table tbody tr:hover { background: #F5F7FF; }
+
+    /* Fila activa (seleccionada) */
+    .inv-table tbody tr.active {
+      background: var(--accent-soft);
+    }
+
+    .inv-table tbody td {
+      padding: 11px 16px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Celda de marca con logo simulado */
+    .brand-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Celda de cantidad con badge */
+    .qty-cell { text-align: center; }
+
+    .qty-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .qty-ok   { background: #DCFCE7; color: var(--stock-ok);   }
+    .qty-low  { background: #FEF3C7; color: var(--stock-low);  }
+    .qty-zero { background: #FEE2E2; color: var(--stock-zero); }
+
+    /* Celda de talle: lista compacta de chips */
+    .talle-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .talle-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* ----------------------------------------------------------
+       PANEL DERECHO – BÚSQUEDA + DETALLE
+    ---------------------------------------------------------- */
+    .panel-right {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* --- Sección de búsqueda y filtros --- */
+    .search-section {
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .search-title {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+
+    /* Barra de búsqueda grande */
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    .search-bar:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+    }
+
+    .search-bar svg { flex-shrink: 0; color: var(--ink-muted); }
+
+    .search-bar input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .search-bar input::placeholder { color: var(--ink-light); }
+
+    /* Botón de filtro junto a la barra */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .search-row .search-bar { flex: 1; }
+
+    .btn-filter {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 14px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .15s, color .15s;
+    }
+
+    .btn-filter.active,
+    .btn-filter:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Fila de filtros desplegables (oculta por defecto) */
+    .filter-row {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .filter-row.visible { display: grid; }
+
+    .filter-select {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+      transition: border-color .15s;
+    }
+
+    .filter-select:focus { border-color: var(--accent); }
+
+    /* Contador de resultados */
+    .results-count {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-top: 10px;
+      font-weight: 500;
+    }
+
+    .results-count strong { color: var(--accent); }
+
+    /* ----------------------------------------------------------
+       PANEL DE DETALLE DEL PRODUCTO
+    ---------------------------------------------------------- */
+    .detail-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px 28px;
+    }
+
+    /* Estado vacío (sin selección) */
+    .detail-empty {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--ink-light);
+      text-align: center;
+    }
+
+    .detail-empty .empty-icon { font-size: 2.5rem; }
+
+    .detail-empty p {
+      font-size: 0.82rem;
+      max-width: 200px;
+      line-height: 1.5;
+    }
+
+    /* Contenido del detalle */
+    .detail-content { display: none; }
+    .detail-content.visible { display: block; }
+    .detail-empty.hidden { display: none; }
+
+    /* Tarjeta foto + colores (izquierda) + info (derecha) */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    /* Imagen del producto */
+    .detail-photo {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 4rem;
+      /* Textura de "suela" – firma del diseño */
+      background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
+      background-size: 10px 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .detail-photo-emoji {
+      font-size: 4.5rem;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,.15));
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Selector de colores (círculos) */
+    .color-picker {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .color-swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .color-swatch:hover { transform: scale(1.15); }
+    .color-swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
+
+    /* Información derecha */
+    .detail-info {}
+
+    .detail-brand-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    .detail-name {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .detail-color-name {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      font-weight: 500;
+      margin-bottom: 14px;
+    }
+
+    /* Sección de detalles */
+    .detail-specs {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .spec-row:last-child { border-bottom: none; }
+
+    .spec-label { color: var(--ink-muted); font-weight: 500; }
+    .spec-value { font-weight: 600; color: var(--ink); }
+
+    /* Stock general */
+    .stock-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stock-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stock-number {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stock-ok-text   { color: var(--stock-ok);  }
+    .stock-low-text  { color: var(--stock-low); }
+    .stock-zero-text { color: var(--stock-zero);}
+
+    /* Talles disponibles */
+    .talles-section { margin-top: 18px; }
+
+    .talles-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+    }
+
+    .talles-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .talle-btn {
+      padding: 5px 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: default;
+    }
+
+    .talle-btn.highlighted {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ----------------------------------------------------------
+       ESTADO VACÍO DE LA TABLA
+    ---------------------------------------------------------- */
+    .table-empty {
+      padding: 40px;
+      text-align: center;
+      color: var(--ink-light);
+      font-size: 0.85rem;
+    }
+
+    /* ----------------------------------------------------------
+       SCROLL PERSONALIZADO
+    ---------------------------------------------------------- */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+    /* ----------------------------------------------------------
+       ACCESIBILIDAD Y RESPONSIVO
+    ---------------------------------------------------------- */
+    button:focus-visible,
+    select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    @media (max-width: 900px) {
+      .app-body { grid-template-columns: 1fr; }
+      .panel-right {
+        border-left: none;
+        border-top: 1px solid var(--border);
+        max-height: 55vh;
+      }
+      .detail-grid { grid-template-columns: 120px 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       ENCABEZADO
+  ============================================================ -->
+  <header>
+    <div class="header-brand">
+      <span class="icon" aria-hidden="true">👟</span>
+      <h1>Depósito Central de Zapatería</h1>
+    </div>
+    <span class="header-meta">Sistema de Inventario · v2.1</span>
+  </header>
+
+  <!-- ============================================================
+       CUERPO PRINCIPAL
+  ============================================================ -->
+  <div class="app-body">
+
+    <!-- =====================================================
+         PANEL IZQUIERDO – TABLA DE INVENTARIO
+    ====================================================== -->
+    <section class="panel-table" aria-label="Tabla de inventario">
+
+      <div class="panel-table-header">
+        <div>
+          <h2>Resumen de Inventario</h2>
+          <p id="tableSubtitle">Cargando productos...</p>
+        </div>
+        <!-- Botón flotante que enfoca el buscador -->
+        <button class="btn-goto-search" id="btnGotoSearch" aria-label="Ir al buscador">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Buscar
+        </button>
+      </div>
+
+      <!-- Tabla con scroll -->
+      <div class="table-scroll">
+        <table class="inv-table" id="invTable" aria-label="Inventario de zapatillas">
+          <thead>
+            <tr>
+              <th>Marca</th>
+              <th>Modelo</th>
+              <th>Color</th>
+              <th class="col-qty">Cantidad</th>
+              <th>Talles</th>
+            </tr>
+          </thead>
+          <tbody id="invTableBody">
+            <!-- Filas generadas por JS -->
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- =====================================================
+         PANEL DERECHO – BÚSQUEDA + DETALLE
+    ====================================================== -->
+    <aside class="panel-right" aria-label="Búsqueda y detalle de producto">
+
+      <!-- === SECCIÓN DE BÚSQUEDA === -->
+      <div class="search-section">
+        <p class="search-title">Buscar producto</p>
+
+        <div class="search-row">
+          <!-- Barra de búsqueda con ícono de lupa -->
+          <div class="search-bar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Marca, modelo, color…"
+              aria-label="Buscar zapatilla"
+              autocomplete="off"
+            />
+          </div>
+          <!-- Botón toggle de filtros -->
+          <button class="btn-filter" id="btnFilter" aria-expanded="false" aria-controls="filterRow">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/>
+            </svg>
+            Filtro
+          </button>
+        </div>
+
+        <!-- Fila de filtros desplegables (oculta hasta hacer clic en "Filtro") -->
+        <div class="filter-row" id="filterRow" role="group" aria-label="Filtros">
+          <select class="filter-select" id="filterMarca" aria-label="Filtrar por marca">
+            <option value="">Marca</option>
+          </select>
+          <select class="filter-select" id="filterModelo" aria-label="Filtrar por modelo">
+            <option value="">Modelo</option>
+          </select>
+          <select class="filter-select" id="filterColor" aria-label="Filtrar por color">
+            <option value="">Color</option>
+          </select>
+          <select class="filter-select" id="filterTalle" aria-label="Filtrar por talle">
+            <option value="">Talle</option>
+          </select>
+        </div>
+
+        <p class="results-count" id="resultsCount"></p>
+      </div>
+
+      <!-- === PANEL DE DETALLE === -->
+      <div class="detail-panel" id="detailPanel">
+
+        <!-- Estado vacío -->
+        <div class="detail-empty" id="detailEmpty">
+          <span class="empty-icon" aria-hidden="true">🔍</span>
+          <p>Seleccioná una fila de la tabla o usá el buscador para ver el detalle del producto.</p>
+        </div>
+
+        <!-- Contenido del detalle (oculto hasta seleccionar) -->
+        <div class="detail-content" id="detailContent" aria-live="polite">
+
+          <div class="detail-grid">
+
+            <!-- Izquierda: foto + círculos de color -->
+            <div>
+              <div class="detail-photo" id="detailPhoto" aria-hidden="true">
+                <span class="detail-photo-emoji" id="detailEmoji">👟</span>
+              </div>
+              <!-- Selector de colores -->
+              <div class="color-picker" id="colorPicker" role="group" aria-label="Colores disponibles">
+                <!-- Generado por JS -->
+              </div>
+            </div>
+
+            <!-- Derecha: info del producto -->
+            <div class="detail-info">
+              <span class="detail-brand-tag" id="detailBrandTag">Marca</span>
+              <h3 class="detail-name" id="detailName">Modelo</h3>
+              <p class="detail-color-name" id="detailColorName">Color seleccionado</p>
+
+              <!-- Detalles técnicos -->
+              <div class="detail-specs" id="detailSpecs">
+                <!-- Generado por JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Stock general -->
+          <div class="stock-block">
+            <div>
+              <p class="stock-label">Stock General</p>
+              <p style="font-size:.72rem;color:var(--ink-muted);margin-top:2px" id="stockSubtext">unidades en depósito</p>
+            </div>
+            <span class="stock-number" id="detailStock">0</span>
+          </div>
+
+          <!-- Talles disponibles -->
+          <div class="talles-section">
+            <p class="talles-title">Talles disponibles</p>
+            <div class="talles-grid" id="detailTalles">
+              <!-- Generado por JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+
+  <!-- ============================================================
+       JAVASCRIPT (Vanilla)
+  ============================================================ -->
+  <script>
+    /* ==========================================================
+       1. BASE DE DATOS SIMULADA (Mock Data)
+       Estructura por MODELO, cada uno con variantes de color
+    ========================================================== */
+    const DB = [
+      {
+        id: 1,
+        marca: 'Nike',
+        modelo: 'Air Max 90',
+        emoji: '👟',
+        detalles: 'Icónica suela de aire visible, parte superior en malla y cuero sintético.',
+        talles: [36, 37, 38, 39, 40, 41, 42, 43, 44],
+        variantes: [
+          { color: 'Negro',    hex: '#1C1C1C', stock: 42 },
+          { color: 'Blanco',   hex: '#F5F5F5', stock: 18 },
+          { color: 'Rojo',     hex: '#D32F2F', stock: 5  },
+        ],
+      },
+      {
+        id: 2,
+        marca: 'Nike',
+        modelo: 'Vapormax',
+        emoji: '🏃',
+        detalles: 'Suela íntegramente de air, diseño futurista para running y uso casual.',
+        talles: [37, 38, 39, 40, 41, 42, 43],
+        variantes: [
+          { color: 'Negro',    hex: '#1C1C1C', stock: 37 },
+          { color: 'Azul',     hex: '#1565C0', stock: 24 },
+          { color: 'Gris',     hex: '#757575', stock: 0  },
+        ],
+      },
+      {
+        id: 3,
+        marca: 'Adidas',
+        modelo: 'Stan Smith',
+        emoji: '🎾',
+        detalles: 'Clásica zapatilla de tenis reconvertida en ícono de moda urbana desde 1965.',
+        talles: [36, 37, 38, 39, 40, 41, 42],
+        variantes: [
+          { color: 'Blanco',   hex: '#F5F5F5', stock: 60 },
+          { color: 'Verde',    hex: '#2E7D32', stock: 30 },
+          { color: 'Marino',   hex: '#1A237E', stock: 12 },
+        ],
+      },
+      {
+        id: 4,
+        marca: 'Adidas',
+        modelo: 'Ultraboost 22',
+        emoji: '⚡',
+        detalles: 'Tecnología BOOST para amortiguación máxima. Diseñada para running de alto rendimiento.',
+        talles: [38, 39, 40, 41, 42, 43, 44, 45],
+        variantes: [
+          { color: 'Negro',    hex: '#1C1C1C', stock: 28 },
+          { color: 'Blanco',   hex: '#F5F5F5', stock: 14 },
+          { color: 'Naranja',  hex: '#E65100', stock: 3  },
+        ],
+      },
+      {
+        id: 5,
+        marca: 'New Balance',
+        modelo: '990v5',
+        emoji: '🥇',
+        detalles: 'Fabricada en EE.UU., amortiguación ENCAP, referente en el segmento "dad sneaker".',
+        talles: [39, 40, 41, 42, 43, 44],
+        variantes: [
+          { color: 'Gris',     hex: '#9E9E9E', stock: 19 },
+          { color: 'Marino',   hex: '#1A237E', stock: 8  },
+          { color: 'Verde',    hex: '#388E3C', stock: 4  },
+        ],
+      },
+      {
+        id: 6,
+        marca: 'New Balance',
+        modelo: '574',
+        emoji: '🌀',
+        detalles: 'Clásico de los 80s. Suela ENCAL, parte superior suede y malla, uso diario.',
+        talles: [36, 37, 38, 39, 40, 41, 42, 43],
+        variantes: [
+          { color: 'Rojo',     hex: '#C62828', stock: 22 },
+          { color: 'Negro',    hex: '#1C1C1C', stock: 31 },
+          { color: 'Beige',    hex: '#D7CCC8', stock: 9  },
+        ],
+      },
+      {
+        id: 7,
+        marca: 'Puma',
+        modelo: 'Suede Classic',
+        emoji: '🐆',
+        detalles: 'Silueta en gamuza desde 1968. Referente del streetwear y la cultura hip-hop.',
+        talles: [38, 39, 40, 41, 42, 43],
+        variantes: [
+          { color: 'Negro',    hex: '#1C1C1C', stock: 15 },
+          { color: 'Bordó',    hex: '#6D1A36', stock: 7  },
+          { color: 'Blanco',   hex: '#F5F5F5', stock: 0  },
+        ],
+      },
+      {
+        id: 8,
+        marca: 'Puma',
+        modelo: 'RS-X3',
+        emoji: '🚀',
+        detalles: 'Diseño retro-futurista. Suela chunky, capas de materiales, máxima amortiguación.',
+        talles: [37, 38, 39, 40, 41, 42, 43, 44],
+        variantes: [
+          { color: 'Blanco',   hex: '#F5F5F5', stock: 25 },
+          { color: 'Azul',     hex: '#0D47A1', stock: 11 },
+          { color: 'Amarillo', hex: '#F9A825', stock: 6  },
+        ],
+      },
+      {
+        id: 9,
+        marca: 'Converse',
+        modelo: 'Chuck Taylor',
+        emoji: '⭐',
+        detalles: 'El clásico de lona de 1917. Caña alta o baja, icónico parche en el tobillo.',
+        talles: [35, 36, 37, 38, 39, 40, 41, 42, 43, 44],
+        variantes: [
+          { color: 'Negro',    hex: '#1C1C1C', stock: 55 },
+          { color: 'Blanco',   hex: '#F5F5F5', stock: 45 },
+          { color: 'Rojo',     hex: '#B71C1C', stock: 20 },
+        ],
+      },
+      {
+        id: 10,
+        marca: 'Vans',
+        modelo: 'Old Skool',
+        emoji: '🛹',
+        detalles: 'La franja lateral es el símbolo del skate. Suela vulcanizada, suela waffle.',
+        talles: [36, 37, 38, 39, 40, 41, 42, 43],
+        variantes: [
+          { color: 'Negro',    hex: '#1C1C1C', stock: 48 },
+          { color: 'Blanco',   hex: '#F5F5F5', stock: 33 },
+          { color: 'Gris',     hex: '#616161', stock: 10 },
+        ],
+      },
+    ];
+
+    /* Color de marca (para los puntos en la tabla) */
+    const BRAND_COLORS = {
+      'Nike':        '#FF6B00',
+      'Adidas':      '#000000',
+      'New Balance': '#CF1B2B',
+      'Puma':        '#1DB954',
+      'Converse':    '#1565C0',
+      'Vans':        '#EF5350',
+    };
+
+    /* ==========================================================
+       2. ESTADO REACTIVO DE LA APP
+    ========================================================== */
+    const state = {
+      filtered: [...DB],      // productos visibles en la tabla
+      selected: null,          // producto seleccionado (objeto)
+      selectedVariantIdx: 0,   // índice de la variante de color activa
+    };
+
+    /* ==========================================================
+       3. REFERENCIAS AL DOM
+    ========================================================== */
+    const invTableBody  = document.getElementById('invTableBody');
+    const tableSubtitle = document.getElementById('tableSubtitle');
+    const searchInput   = document.getElementById('searchInput');
+    const btnFilter     = document.getElementById('btnFilter');
+    const filterRow     = document.getElementById('filterRow');
+    const filterMarca   = document.getElementById('filterMarca');
+    const filterModelo  = document.getElementById('filterModelo');
+    const filterColor   = document.getElementById('filterColor');
+    const filterTalle   = document.getElementById('filterTalle');
+    const resultsCount  = document.getElementById('resultsCount');
+    const detailEmpty   = document.getElementById('detailEmpty');
+    const detailContent = document.getElementById('detailContent');
+    const detailBrandTag = document.getElementById('detailBrandTag');
+    const detailName    = document.getElementById('detailName');
+    const detailColorName = document.getElementById('detailColorName');
+    const detailEmoji   = document.getElementById('detailEmoji');
+    const detailSpecs   = document.getElementById('detailSpecs');
+    const detailStock   = document.getElementById('detailStock');
+    const stockSubtext  = document.getElementById('stockSubtext');
+    const colorPicker   = document.getElementById('colorPicker');
+    const detailTalles  = document.getElementById('detailTalles');
+    const btnGotoSearch = document.getElementById('btnGotoSearch');
+
+    /* ==========================================================
+       4. FUNCIÓN: renderTable()
+       Dibuja todas las filas de la tabla según state.filtered
+    ========================================================== */
+    function renderTable() {
+      invTableBody.innerHTML = '';
+
+      // Mostrar subtítulo con total
+      tableSubtitle.textContent = `${state.filtered.length} modelo(s) · ${DB.length} en total`;
+      resultsCount.innerHTML = state.filtered.length > 0
+        ? `<strong>${state.filtered.length}</strong> resultado(s) encontrado(s)`
+        : 'Sin resultados para los filtros aplicados';
+
+      if (state.filtered.length === 0) {
+        invTableBody.innerHTML = '<tr><td colspan="5" class="table-empty">No hay productos que coincidan con los filtros.</td></tr>';
+        return;
+      }
+
+      state.filtered.forEach(producto => {
+        // Para cada variante de color del producto, creamos una fila en la tabla
+        producto.variantes.forEach((variante, vIdx) => {
+          const tr = document.createElement('tr');
+
+          // Marcar como activa si coincide con la selección actual
+          if (state.selected && state.selected.id === producto.id && state.selectedVariantIdx === vIdx) {
+            tr.classList.add('active');
+          }
+
+          // Calcular clase del badge de cantidad
+          let qtyClass = 'qty-ok';
+          if (variante.stock === 0)       qtyClass = 'qty-zero';
+          else if (variante.stock <= 5)   qtyClass = 'qty-low';
+
+          // Chips de talles (máximo 5 visibles)
+          const tallesHtml = producto.talles.slice(0, 5).map(t =>
+            `<span class="talle-chip">${t}</span>`
+          ).join('') + (producto.talles.length > 5 ? `<span class="talle-chip">+${producto.talles.length - 5}</span>` : '');
+
+          tr.innerHTML = `
+            <td>
+              <div class="brand-cell">
+                <span class="brand-dot" style="background:${BRAND_COLORS[producto.marca] || '#999'}"></span>
+                ${producto.marca}
+              </div>
+            </td>
+            <td>${producto.modelo}</td>
+            <td>
+              <span style="display:inline-flex;align-items:center;gap:6px">
+                <span style="width:10px;height:10px;border-radius:50%;background:${variante.hex};border:1px solid rgba(0,0,0,.12);display:inline-block"></span>
+                ${variante.color}
+              </span>
+            </td>
+            <td class="qty-cell">
+              <span class="qty-badge ${qtyClass}">${variante.stock}</span>
+            </td>
+            <td>
+              <div class="talle-list">${tallesHtml}</div>
+            </td>
+          `;
+
+          // Al hacer clic en la fila, mostrar el detalle
+          tr.addEventListener('click', () => {
+            state.selected = producto;
+            state.selectedVariantIdx = vIdx;
+            // Re-renderizar tabla para actualizar la fila activa
+            renderTable();
+            showDetail();
+          });
+
+          invTableBody.appendChild(tr);
+        });
+      });
+    }
+
+    /* ==========================================================
+       5. FUNCIÓN: populateFilters()
+       Llena los <select> con valores únicos del DB
+    ========================================================== */
+    function populateFilters() {
+      // Valores únicos por campo
+      const marcas  = [...new Set(DB.map(p => p.marca))].sort();
+      const modelos = [...new Set(DB.map(p => p.modelo))].sort();
+      const colores = [...new Set(DB.flatMap(p => p.variantes.map(v => v.color)))].sort();
+      const talles  = [...new Set(DB.flatMap(p => p.talles))].sort((a, b) => a - b);
+
+      // Helper para llenar un <select>
+      function fillSelect(el, options) {
+        const placeholder = el.options[0].text; // conservar "Marca", "Modelo", etc.
+        el.innerHTML = `<option value="">${placeholder}</option>`;
+        options.forEach(opt => {
+          const o = document.createElement('option');
+          o.value = opt;
+          o.textContent = opt;
+          el.appendChild(o);
+        });
+      }
+
+      fillSelect(filterMarca,  marcas);
+      fillSelect(filterModelo, modelos);
+      fillSelect(filterColor,  colores);
+      fillSelect(filterTalle,  talles);
+    }
+
+    /* ==========================================================
+       6. FUNCIÓN: applyFilters()
+       Filtra el DB según búsqueda de texto + 4 selectores
+    ========================================================== */
+    function applyFilters() {
+      const query  = searchInput.value.trim().toLowerCase();
+      const marca  = filterMarca.value;
+      const modelo = filterModelo.value;
+      const color  = filterColor.value;
+      const talle  = filterTalle.value ? Number(filterTalle.value) : null;
+
+      state.filtered = DB.filter(p => {
+        // Filtro de texto libre
+        const matchText = !query ||
+          p.marca.toLowerCase().includes(query)  ||
+          p.modelo.toLowerCase().includes(query) ||
+          p.variantes.some(v => v.color.toLowerCase().includes(query));
+
+        const matchMarca  = !marca  || p.marca  === marca;
+        const matchModelo = !modelo || p.modelo === modelo;
+        const matchColor  = !color  || p.variantes.some(v => v.color === color);
+        const matchTalle  = !talle  || p.talles.includes(talle);
+
+        return matchText && matchMarca && matchModelo && matchColor && matchTalle;
+      });
+
+      // Limpiar detalle si el producto seleccionado ya no está en los resultados
+      if (state.selected && !state.filtered.find(p => p.id === state.selected.id)) {
+        state.selected = null;
+        hideDetail();
+      }
+
+      renderTable();
+    }
+
+    /* ==========================================================
+       7. FUNCIÓN: showDetail(variantIdx?)
+       Actualiza el panel de detalle con el producto seleccionado
+    ========================================================== */
+    function showDetail(variantIdx = state.selectedVariantIdx) {
+      const producto = state.selected;
+      if (!producto) return;
+
+      state.selectedVariantIdx = variantIdx;
+      const variante = producto.variantes[variantIdx];
+
+      // Mostrar/ocultar secciones
+      detailEmpty.classList.add('hidden');
+      detailContent.classList.add('visible');
+
+      // Nombre y marca
+      detailBrandTag.textContent = producto.marca;
+      detailName.textContent     = producto.modelo;
+      detailColorName.textContent = `Color: ${variante.color}`;
+      detailEmoji.textContent    = producto.emoji;
+
+      // Detalles técnicos
+      detailSpecs.innerHTML = `
+        <div class="spec-row">
+          <span class="spec-label">Categoría</span>
+          <span class="spec-value">Calzado deportivo</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">Descripción</span>
+          <span class="spec-value" style="text-align:right;max-width:180px;font-weight:400;font-size:.75rem;color:var(--ink)">${producto.detalles}</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">Talles disponibles</span>
+          <span class="spec-value">${producto.talles[0]} – ${producto.talles[producto.talles.length - 1]}</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-label">Variantes de color</span>
+          <span class="spec-value">${producto.variantes.length}</span>
+        </div>
+      `;
+
+      // Stock con color dinámico
+      const stock = variante.stock;
+      let stockClass = 'stock-ok-text';
+      let stockMsg   = 'unidades en depósito';
+      if (stock === 0)      { stockClass = 'stock-zero-text'; stockMsg = '⚠ Sin stock'; }
+      else if (stock <= 5)  { stockClass = 'stock-low-text';  stockMsg = 'stock bajo – reponer pronto'; }
+
+      detailStock.textContent = stock;
+      detailStock.className   = `stock-number ${stockClass}`;
+      stockSubtext.textContent = stockMsg;
+
+      // Selector de colores (círculos)
+      colorPicker.innerHTML = '';
+      producto.variantes.forEach((v, i) => {
+        const swatch = document.createElement('button');
+        swatch.className = `color-swatch${i === variantIdx ? ' active' : ''}`;
+        swatch.style.background = v.hex;
+        swatch.title = v.color;
+        swatch.setAttribute('aria-label', `Color ${v.color}`);
+        swatch.addEventListener('click', () => {
+          state.selectedVariantIdx = i;
+          showDetail(i);
+          renderTable(); // actualizar la fila activa en la tabla
+        });
+        colorPicker.appendChild(swatch);
+      });
+
+      // Talles con el talle del filtro destacado
+      const talleActivo = filterTalle.value ? Number(filterTalle.value) : null;
+      detailTalles.innerHTML = producto.talles.map(t =>
+        `<span class="talle-btn${talleActivo === t ? ' highlighted' : ''}">${t}</span>`
+      ).join('');
+    }
+
+    /* ==========================================================
+       8. FUNCIÓN: hideDetail()
+       Vuelve al estado vacío del panel de detalle
+    ========================================================== */
+    function hideDetail() {
+      detailEmpty.classList.remove('hidden');
+      detailContent.classList.remove('visible');
+    }
+
+    /* ==========================================================
+       9. EVENT LISTENERS
+    ========================================================== */
+
+    // Búsqueda de texto (en tiempo real, con pequeño debounce)
+    let searchDebounce;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchDebounce);
+      searchDebounce = setTimeout(applyFilters, 200);
+    });
+
+    // Cambio en cualquier filtro desplegable
+    [filterMarca, filterModelo, filterColor, filterTalle].forEach(sel => {
+      sel.addEventListener('change', applyFilters);
+    });
+
+    // Toggle de la fila de filtros
+    btnFilter.addEventListener('click', () => {
+      const isVisible = filterRow.classList.toggle('visible');
+      btnFilter.classList.toggle('active', isVisible);
+      btnFilter.setAttribute('aria-expanded', isVisible.toString());
+    });
+
+    // Botón "Buscar" → enfoca el input de búsqueda y abre filtros
+    btnGotoSearch.addEventListener('click', () => {
+      searchInput.focus();
+      filterRow.classList.add('visible');
+      btnFilter.classList.add('active');
+      btnFilter.setAttribute('aria-expanded', 'true');
+      // En mobile: hacer scroll al panel derecho
+      document.querySelector('.panel-right').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    /* ==========================================================
+       10. INICIALIZACIÓN
+    ========================================================== */
+    function init() {
+      populateFilters();  // llenar los <select> con datos del mock
+      renderTable();      // dibujar la tabla con todos los productos
+    }
+
+    init();
+  </script>
+</body>
+</html>
